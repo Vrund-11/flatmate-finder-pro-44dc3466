@@ -26,7 +26,7 @@ function LoginPage() {
 
   const handleVerify = (code: string) => {
     if (code.length === 6) {
-      navigate({ to: "/onboarding" });
+      navigate({ to: "/", search: { start: "1" } });
     }
   };
 
