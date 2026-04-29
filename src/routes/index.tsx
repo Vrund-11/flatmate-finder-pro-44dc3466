@@ -1,14 +1,22 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useSearch } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { ArrowRight, BedDouble, Brain, MessageSquare, Search, ShieldCheck, Sparkles, Star } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { TrustBadge } from "@/components/TrustBadge";
+import { OnboardingChatbot } from "@/components/OnboardingChatbot";
 import heroImg from "@/assets/hero-apartment.jpg";
 import profile1 from "@/assets/profile-1.jpg";
 import profile2 from "@/assets/profile-2.jpg";
 import profile3 from "@/assets/profile-3.jpg";
 
+type IndexSearch = { start?: string; role?: "provider" | "seeker" };
+
 export const Route = createFileRoute("/")({
+  validateSearch: (s: Record<string, unknown>): IndexSearch => ({
+    start: typeof s.start === "string" ? s.start : undefined,
+    role: s.role === "provider" || s.role === "seeker" ? s.role : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "FlatMate — Find Your Perfect Flatmate Before You Land" },
