@@ -29,14 +29,32 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
+  const search = useSearch({ from: "/" });
+  const [chatOpen, setChatOpen] = useState(false);
+  const [initialRole, setInitialRole] = useState<"provider" | "seeker" | undefined>(undefined);
+
+  // Auto-open if redirected here with ?start=1
+  useEffect(() => {
+    if (search.start) {
+      setInitialRole(search.role);
+      setChatOpen(true);
+    }
+  }, [search.start, search.role]);
+
+  const openChat = (role?: "provider" | "seeker") => {
+    setInitialRole(role);
+    setChatOpen(true);
+  };
+
   return (
     <div className="min-h-screen bg-gradient-hero">
       <Navbar />
-      <Hero />
-      <CtaCards />
+      <Hero onStart={() => openChat()} />
+      <CtaCards onSeeker={() => openChat("seeker")} onProvider={() => openChat("provider")} />
       <HowItWorks />
       <SocialProof />
       <Footer />
+      <OnboardingChatbot open={chatOpen} onOpenChange={setChatOpen} initialRole={initialRole} />
     </div>
   );
 }
