@@ -1,14 +1,22 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useSearch } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { ArrowRight, BedDouble, Brain, MessageSquare, Search, ShieldCheck, Sparkles, Star } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { TrustBadge } from "@/components/TrustBadge";
+import { OnboardingChatbot } from "@/components/OnboardingChatbot";
 import heroImg from "@/assets/hero-apartment.jpg";
 import profile1 from "@/assets/profile-1.jpg";
 import profile2 from "@/assets/profile-2.jpg";
 import profile3 from "@/assets/profile-3.jpg";
 
+type IndexSearch = { start?: string; role?: "provider" | "seeker" };
+
 export const Route = createFileRoute("/")({
+  validateSearch: (s: Record<string, unknown>): IndexSearch => ({
+    start: typeof s.start === "string" ? s.start : undefined,
+    role: s.role === "provider" || s.role === "seeker" ? s.role : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "FlatMate — Find Your Perfect Flatmate Before You Land" },
@@ -21,19 +29,37 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
+  const search = useSearch({ from: "/" });
+  const [chatOpen, setChatOpen] = useState(false);
+  const [initialRole, setInitialRole] = useState<"provider" | "seeker" | undefined>(undefined);
+
+  // Auto-open if redirected here with ?start=1
+  useEffect(() => {
+    if (search.start) {
+      setInitialRole(search.role);
+      setChatOpen(true);
+    }
+  }, [search.start, search.role]);
+
+  const openChat = (role?: "provider" | "seeker") => {
+    setInitialRole(role);
+    setChatOpen(true);
+  };
+
   return (
     <div className="min-h-screen bg-gradient-hero">
       <Navbar />
-      <Hero />
-      <CtaCards />
+      <Hero onStart={() => openChat()} />
+      <CtaCards onSeeker={() => openChat("seeker")} onProvider={() => openChat("provider")} />
       <HowItWorks />
       <SocialProof />
       <Footer />
+      <OnboardingChatbot open={chatOpen} onOpenChange={setChatOpen} initialRole={initialRole} />
     </div>
   );
 }
 
-function Hero() {
+function Hero({ onStart }: { onStart: () => void }) {
   return (
     <section className="relative mx-auto max-w-6xl px-6 pb-12 pt-16 md:pt-24">
       <div className="grid items-center gap-12 lg:grid-cols-2">
@@ -51,13 +77,14 @@ function Hero() {
           </p>
 
           <div className="mt-8 flex flex-wrap items-center gap-3">
-            <Link
-              to="/onboarding"
+            <button
+              type="button"
+              onClick={onStart}
               className="group inline-flex items-center gap-2 rounded-full bg-gradient-primary px-6 py-3.5 text-sm font-semibold text-primary-foreground shadow-glow transition-transform hover:scale-105"
             >
               Get Started Free
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-            </Link>
+            </button>
             <Link
               to="/dashboard"
               className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-6 py-3.5 text-sm font-semibold text-foreground shadow-card transition-colors hover:bg-secondary"
@@ -115,13 +142,14 @@ function Hero() {
   );
 }
 
-function CtaCards() {
+function CtaCards({ onSeeker, onProvider }: { onSeeker: () => void; onProvider: () => void }) {
   return (
     <section className="mx-auto max-w-6xl px-6 py-16">
       <div className="grid gap-5 md:grid-cols-2">
-        <Link
-          to="/onboarding"
-          className="group relative overflow-hidden rounded-[2rem] border border-border bg-card p-8 shadow-card hover-lift"
+        <button
+          type="button"
+          onClick={onSeeker}
+          className="group relative overflow-hidden rounded-[2rem] border border-border bg-card p-8 text-left shadow-card hover-lift"
         >
           <div className="absolute -right-10 -top-10 h-48 w-48 rounded-full bg-primary-soft blur-2xl transition-transform group-hover:scale-125" />
           <div className="relative">
@@ -134,11 +162,12 @@ function CtaCards() {
               Find a place <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
             </div>
           </div>
-        </Link>
+        </button>
 
-        <Link
-          to="/onboarding"
-          className="group relative overflow-hidden rounded-[2rem] border border-border bg-card p-8 shadow-card hover-lift"
+        <button
+          type="button"
+          onClick={onProvider}
+          className="group relative overflow-hidden rounded-[2rem] border border-border bg-card p-8 text-left shadow-card hover-lift"
         >
           <div className="absolute -right-10 -top-10 h-48 w-48 rounded-full bg-warning/20 blur-2xl transition-transform group-hover:scale-125" />
           <div className="relative">
@@ -151,7 +180,7 @@ function CtaCards() {
               List your room <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
             </div>
           </div>
-        </Link>
+        </button>
       </div>
     </section>
   );
